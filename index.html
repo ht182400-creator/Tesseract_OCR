@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文档解析演示 (Tesseract.js) - PaddleOCR-VL-1.5 风格</title>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Tesseract.js for OCR -->
+    <script src="https://unpkg.com/tesseract.js@4.1.1/dist/tesseract.min.js"></script>
+    <script>
+        // 检查 Tesseract.js 是否加载成功
+        window.addEventListener('load', () => {
+            if (typeof Tesseract === 'undefined') {
+                console.error('Tesseract.js 加载失败，请检查网络连接');
+                const alertDiv = document.querySelector('.alert');
+                if (alertDiv) {
+                    alertDiv.innerHTML = '<strong>错误：</strong> OCR 引擎加载失败，请刷新页面重试。如果问题持续，请检查网络连接。';
+                    alertDiv.style.backgroundColor = '#f8d7da';
+                    alertDiv.style.borderLeftColor = '#dc3545';
+                }
+            } else {
+                console.log('Tesseract.js 加载成功');
+            }
+        });
+    </script>
+</head>
+<body>
+    <!-- 顶部横幅 -->
+    <div class="banner">
+        <div class="banner-content">
+            <h1>PaddleOCR-VL-1.5</h1>
+            <p class="subtitle">Towards a Multi-Task 0.9B VLM for Robust In-the-Wild Document Parsing</p>
+        </div>
+    </div>
+
+    <!-- 提示信息 -->
+    <div class="alert">
+        <strong>提示：</strong> 当前使用 <strong>Tesseract.js</strong> 进行 OCR 识别（浏览器端）。要使用真正的 <strong>PaddleOCR-VL-1.5</strong> 模型，请连接后端 API。详见 README.md。
+        <a href="https://github.com/PaddlePaddle/PaddleOCR" target="_blank" class="alert-link">PaddleOCR 官方仓库</a>
+    </div>
+
+    <!-- 主容器 -->
+    <div class="container">
+        <!-- 左侧面板 -->
+        <div class="left-panel">
+            <!-- 标签页 -->
+            <div class="tabs">
+                <button class="tab-button active" data-tab="parsing">Document Parsing</button>
+                <button class="tab-button" data-tab="recognition">Element-level Recognition</button>
+                <button class="tab-button" data-tab="spotting">Spotting</button>
+            </div>
+
+            <!-- 文档解析标签页内容 -->
+            <div id="parsing-tab" class="tab-content active">
+                <!-- 上传区域 -->
+                <div class="upload-section">
+                    <div class="upload-area" id="uploadArea">
+                        <div class="upload-icon">📁</div>
+                        <p>拖放图片到这里，或</p>
+                        <button class="upload-button" id="uploadButton">上传图片</button>
+                        <input type="file" id="fileInput" accept="image/*" style="display: none;">
+                        <p class="upload-hint">支持 JPG、PNG、PDF 格式</p>
+                    </div>
+                </div>
+
+                <!-- 解析选项 -->
+                <div class="options-section">
+                    <h3>解析选项</h3>
+                    <div class="checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="chartParsing" checked>
+                            <span>Chart parsing</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="docUnwarping">
+                            <span>Doc unwarping</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="orientation">
+                            <span>Orientation</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 解析按钮 -->
+                <div class="action-section">
+                    <button class="parse-button" id="parseButton">
+                        <span class="button-icon">🔍</span>
+                        解析文档
+                    </button>
+                </div>
+
+                <!-- 图库 -->
+                <div class="gallery-section">
+                    <h3>图库</h3>
+                    <div class="gallery" id="gallery">
+                        <div class="gallery-item" data-image="sample1.jpg">
+                            <img src="https://via.placeholder.com/150x200?text=文档1" alt="示例文档1">
+                        </div>
+                        <div class="gallery-item" data-image="sample2.jpg">
+                            <img src="https://via.placeholder.com/150x200?text=文档2" alt="示例文档2">
+                        </div>
+                        <div class="gallery-item" data-image="sample3.jpg">
+                            <img src="https://via.placeholder.com/150x200?text=文档3" alt="示例文档3">
+                        </div>
+                        <div class="gallery-item" data-image="sample4.jpg">
+                            <img src="https://via.placeholder.com/150x200?text=文档4" alt="示例文档4">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 元素级识别标签页 -->
+            <div id="recognition-tab" class="tab-content">
+                <!-- 上传区域 -->
+                <div class="upload-section">
+                    <div class="upload-area" id="recognitionUploadArea">
+                        <div class="upload-icon">📁</div>
+                        <p>拖放图片到这里，或</p>
+                        <button class="upload-button" id="recognitionUploadButton">上传图片</button>
+                        <input type="file" id="recognitionFileInput" accept="image/*" style="display: none;">
+                        <p class="upload-hint">支持 JPG、PNG 格式</p>
+                    </div>
+                </div>
+
+                <!-- 识别按钮 -->
+                <div class="action-section">
+                    <button class="parse-button" id="recognitionButton">
+                        <span class="button-icon">🔍</span>
+                        识别元素
+                    </button>
+                </div>
+
+                <!-- 识别结果 -->
+                <div class="recognition-results" id="recognitionResults" style="display: none;">
+                    <h3>识别结果</h3>
+                    <div id="recognitionElements"></div>
+                </div>
+            </div>
+
+            <!-- 文本定位标签页 -->
+            <div id="spotting-tab" class="tab-content">
+                <!-- 上传区域 -->
+                <div class="upload-section">
+                    <div class="upload-area" id="spottingUploadArea">
+                        <div class="upload-icon">📁</div>
+                        <p>拖放图片到这里，或</p>
+                        <button class="upload-button" id="spottingUploadButton">上传图片</button>
+                        <input type="file" id="spottingFileInput" accept="image/*" style="display: none;">
+                        <p class="upload-hint">支持 JPG、PNG 格式</p>
+                    </div>
+                </div>
+
+                <!-- 定位选项 -->
+                <div class="options-section">
+                    <h3>定位选项</h3>
+                    <div class="checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="showBoundingBoxes" checked>
+                            <span>显示边界框</span>
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="showTextLabels" checked>
+                            <span>显示文本标签</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- 定位按钮 -->
+                <div class="action-section">
+                    <button class="parse-button" id="spottingButton">
+                        <span class="button-icon">📍</span>
+                        定位文本
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧面板 -->
+        <div class="right-panel">
+            <!-- 右侧标签页 -->
+            <div class="tabs">
+                <button class="tab-button active" data-view="preview">Markdown Preview</button>
+                <button class="tab-button" data-view="visualization">Visualization</button>
+                <button class="tab-button" data-view="source">Markdown Source</button>
+            </div>
+
+            <!-- 预览区域 -->
+            <div class="view-content">
+                <div id="preview-view" class="view-panel active">
+                    <div class="preview-container" id="previewContainer">
+                        <div class="empty-state">
+                            <div class="empty-icon">📄</div>
+                            <p>上传图片并点击"解析文档"以查看结果</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="visualization-view" class="view-panel">
+                    <div class="visualization-container" id="visualizationContainer">
+                        <div class="empty-state">
+                            <div class="empty-icon">🖼️</div>
+                            <p>可视化结果将显示在这里</p>
+                        </div>
+                    </div>
+                    <!-- 标注画布 -->
+                    <canvas id="annotationCanvas" style="display: none; max-width: 100%; border-radius: 6px;"></canvas>
+                </div>
+
+                <div id="source-view" class="view-panel">
+                    <div class="source-container">
+                        <pre id="markdownSource" class="markdown-source"><code>// Markdown 源代码将显示在这里</code></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载遮罩 -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <p>正在解析文档...</p>
+    </div>
+
+    <script src="js/ocr-engine.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+
